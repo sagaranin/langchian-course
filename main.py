@@ -27,10 +27,17 @@ llm = ChatOllama(
 #     base_url="https://api.aitunnel.ru/v1",
 #     temperature=0,
 # )
-react_prompt = client.pull_prompt(
-    "hwchase17/react", dangerously_pull_public_prompt=True
-)
-agent = create_react_agent(llm, tools, react_prompt)
+# react_prompt = client.pull_prompt(
+#     "hwchase17/react", dangerously_pull_public_prompt=True
+# )
+output_parser = PydanticOutputParser(pydantic_object=AgentResponse)
+
+react_prompt_with_format_instructions = PromptTemplate(
+    template=REACT_PROMPT_WITH_FORMAT_INSTRUCTIONS,
+    input_variables=["input", "tools", "tool_names", "agent_scratchpad"],
+).partial(format_instructions=output_parser.get_format_instructions())
+
+agent = create_react_agent(llm, tools, react_prompt_with_format_instructions)
 agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
 chain = agent_executor
 
