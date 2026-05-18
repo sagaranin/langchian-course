@@ -1,20 +1,43 @@
 from dotenv import load_dotenv
-from langchain_classic import hub
+
 from langchain_classic.agents import AgentExecutor
 from langchain_classic.agents.react.agent import create_react_agent
 from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
+
 from langchain_tavily import TavilySearch
+from langsmith import Client
 
 load_dotenv(verbose=True)
+client = Client()
+
+tools = [TavilySearch()]
+llm = ChatOllama(
+    model="gemma3:27b-it-q4_K_M",
+    # model="qwen3-coder:30b",
+    base_url="http://srv.larnerweb.ru:11434",
+    temperature=0,
+)
+# llm = ChatOpenAI(
+#     model="gemma-4-31b-it",
+#     base_url="https://api.aitunnel.ru/v1",
+#     temperature=0,
+# )
+react_prompt = client.pull_prompt(
+    "hwchase17/react", dangerously_pull_public_prompt=True
+)
+agent = create_react_agent(llm, tools, react_prompt)
+agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+chain = agent_executor
 
 
 def main():
-
-    llm = ChatOllama(
-        model="gpt-oss:20b",
-        base_url="http://srv.larnerweb.ru:11434",
-        temperature=0,
+    result = chain.invoke(
+        input={
+            "input": "Какие постановки сейчас есть в московском театре оперетты? добавь ссылки на источники",
+        }
     )
+    # print(result)
 
 
 if __name__ == "__main__":
